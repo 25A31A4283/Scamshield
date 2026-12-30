@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScamShield</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<style>
+:root{--text:#eef0ff;--muted:#a9afd0;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--c:#34d399}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{color-scheme:dark;background:#04050d}
+body{min-height:100vh;color:var(--text);background:#04050d;font:400 16px/1.6 system-ui,"Segoe UI","Nirmala UI","Noto Sans",sans-serif}
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#04050d}
+.aurora i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:.6;animation:drift 24s ease-in-out infinite alternate}
+.aurora i:nth-child(1){background:radial-gradient(circle,#7c3aed 0,transparent 65%);top:-30vmax;left:-24vmax}
+.aurora i:nth-child(2){background:radial-gradient(circle,#06b6d4 0,transparent 65%);bottom:-34vmax;right:-22vmax;animation-duration:30s;animation-delay:-8s}
+.aurora i:nth-child(3){background:radial-gradient(circle,#10b981 0,transparent 65%);top:10vmax;left:28vw;width:50vmax;height:50vmax;opacity:.4;animation-duration:36s;animation-delay:-14s}
+.aurora i:nth-child(4){background:radial-gradient(circle,#ec4899 0,transparent 65%);top:-18vmax;right:-26vmax;width:52vmax;height:52vmax;opacity:.4;animation-duration:32s;animation-delay:-3s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(9vw,6vh) scale(1.15)}100%{transform:translate(-7vw,11vh) scale(.95)}}
+/* Startup animation (pure CSS, removes itself) */
+#splash{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;background:#04050d;animation:out .6s ease 2.4s forwards}
+#splash svg{width:120px;height:120px;filter:drop-shadow(0 0 18px #7c3aed)}
+#splash path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#splash .sh{stroke:#8b5cf6;stroke-width:1.6;stroke-dasharray:100;stroke-dashoffset:100;animation:draw 1.2s ease .2s forwards}
+#splash .ck{stroke:#34d399;stroke-width:2.4;stroke-dasharray:100;stroke-dashoffset:100;animation:draw .7s ease 1.2s forwards}
+#splash b{font-size:28px;letter-spacing:.02em}
+#splash p{color:var(--muted);opacity:0;animation:fade .8s ease 1.2s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+@keyframes out{to{opacity:0;visibility:hidden}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(24,26,52,.85)}}
+@media (prefers-reduced-motion:reduce){.aurora i{animation:none}#splash{animation-delay:.6s}*{transition:none!important}}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:24px;-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);box-shadow:0 8px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.wrap{max-width:860px;margin:0 auto;padding:24px 16px 56px;display:grid;gap:20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.logo span{font-size:26px}
+select{font:inherit;color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+option{background:#14162e;color:#fff}
+h1{font-size:clamp(26px,5vw,42px);line-height:1.25;margin:10px 0}
+textarea{width:100%;min-height:150px;resize:vertical;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--text);padding:14px;font:inherit}
+textarea::placeholder{color:#7f86ad}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.chip,.btn,.ghost{border-radius:999px;font:inherit;cursor:pointer;color:var(--text);transition:transform .15s,background .2s}
+.chip{border:1px solid var(--line);background:var(--glass);padding:6px 14px;font-size:14px}
+.chip:hover,.ghost:hover{background:rgba(255,255,255,.16)}
+.btn{border:0;padding:13px 28px;font-weight:600;background:linear-gradient(120deg,#7c3aed,#06b6d4);box-shadow:0 6px 24px rgba(124,58,237,.45)}
+.btn:hover{transform:translateY(-1px)}
+.ghost{border:1px solid var(--line);background:var(--glass);padding:10px 18px;font-size:14px}
+.err{color:#ff8fa3;margin-top:10px}
+#result[data-v=scam]{--c:#ff4d6d}#result[data-v=sus]{--c:#fbbf24}#result[data-v=safe]{--c:#34d399}
+.top{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.gauge{position:relative;width:150px;height:150px;flex:none}
+.gauge svg{width:150px;height:150px;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:10;stroke-linecap:round}
+.gauge .bg{stroke:rgba(255,255,255,.12)}
+.gauge .fg{stroke:var(--c);stroke-dasharray:402.12;stroke-dashoffset:402.12;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 8px var(--c))}
+.num{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:36px;font-weight:700;line-height:1}
+.num small{font-size:12px;font-weight:400;color:var(--muted);margin-top:4px}
+.badge{display:inline-block;padding:4px 18px;border-radius:999px;font-weight:700;font-size:20px;color:#0a0a14;background:var(--c);box-shadow:0 0 24px var(--c)}
+h2{font-size:18px;margin:20px 0 8px}
+ul{padding-left:20px;display:grid;gap:8px}
+li::marker{color:var(--c)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
+.stats b{display:block;font-size:30px}.stats span{color:var(--muted);font-size:14px}
+footer{color:var(--muted);font-size:13px;text-align:center}
+.hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.scene{width:130px;height:150px;perspective:700px;flex:none;filter:drop-shadow(0 0 20px var(--sc,#8b5cf6))}
+.s3{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:spin 7s linear infinite}
+.ly{position:absolute;inset:0;color:var(--sc,#8b5cf6)}
+.ly svg{width:100%;height:100%}
+body[data-v=scam]{--sc:#ff4d6d}body[data-v=sus]{--sc:#fbbf24}body[data-v=safe]{--sc:#34d399}
+body[data-v=scam] .s3{animation-duration:1.8s}
+body[data-v=scam] .ck,body:not([data-v=scam]) .xx{display:none}
+@keyframes spin{from{transform:rotateX(-10deg) rotateY(0)}to{transform:rotateX(-10deg) rotateY(360deg)}}
+.glass{transition:transform .2s ease}
+@media (prefers-reduced-motion:reduce){.s3{animation:none}}
+.muted{color:var(--muted);font-size:14px}
+input{font:inherit;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:999px;padding:11px 16px;min-width:0;flex:1 1 200px}
+.rgrid{display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-top:14px}
+#globe{width:min(320px,100%);height:auto;aspect-ratio:1;flex:none}
+.facts{flex:1 1 220px;display:grid;gap:10px}
+.f b{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.warn{color:#ff8fa3}.mid{color:#fbbf24}
+.tag{font-size:11px;padding:2px 10px;border-radius:999px;background:#fbbf24;color:#111;vertical-align:middle;margin-left:8px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:14px 0}
+.tile{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;color:var(--text);font-size:10px;font-weight:600;font-family:inherit;cursor:pointer;display:grid;place-items:center;padding:0;background:rgba(255,255,255,.05)}
+.tile.on{outline:2px solid #fff}
+a.btn,a.ghost{text-decoration:none;display:inline-block}
+textarea.cmp{min-height:260px;font-size:14px}
+.urgent{border:1px solid #ff4d6d;border-radius:16px;padding:12px 16px;margin-top:12px;background:rgba(255,77,109,.08)}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <svg viewBox="0 0 32 32"><path class="sh" pathLength="100" d="M16 2l12 5v8c0 8-5.5 13-12 15C9.5 28 4 23 4 15V7l12-5z"/><path class="ck" pathLength="100" d="M10.5 16l4 4 7-8"/></svg>
+  <b>ScamShield</b><p data-i="splash"></p>
+</div>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<main class="wrap">
+  <header>
+    <div class="logo"><span>🛡️</span>ScamShield</div>
+    <select id="lang" aria-label="Language"></select>
+  </header>
+  <div class="hero"><div class="scene" id="scene" aria-hidden="true"></div><h1 data-i="title"></h1></div>
+  <section class="glass">
+    <textarea id="text" aria-label="Message"></textarea>
+    <div class="row">
+      <span style="color:var(--muted);font-size:14px" data-i="ex"></span>
+      <button class="chip" type="button" data-s="job" data-i="eJob"></button>
+      <button class="chip" type="button" data-s="kyc" data-i="eKyc"></button>
+      <button class="chip" type="button" data-s="safe" data-i="eSafe"></button>
+    </div>
+    <div class="row">
+      <button id="go" class="btn" type="button" data-i="check"></button>
+      <button id="clear" class="ghost" type="button" data-i="clear"></button>
+    </div>
+    <p id="err" class="err" role="alert" hidden></p>
+  </section>
+  <section id="result" class="glass" hidden aria-live="polite">
+    <div class="top">
+      <div class="gauge">
+        <svg viewBox="0 0 150 150"><circle class="bg" cx="75" cy="75" r="64"/><circle class="fg" id="fg" cx="75" cy="75" r="64"/></svg>
+        <div class="num"><span id="score">0</span><small data-i="risk"></small></div>
+      </div>
+      <span id="badge" class="badge"></span>
+    </div>
+    <h2 data-i="why"></h2><ul id="reasons"></ul>
+    <h2 data-i="next"></h2><ul id="steps"></ul>
+    <h2 data-i="family"></h2>
+    <div class="row">
+      <button id="speak" class="ghost" type="button" data-i="listen"></button>
+      <button id="wa" class="btn" type="button" data-i="wa"></button>
+      <button id="dl" class="ghost" type="button" data-i="dl"></button>
+      <button id="cp" class="ghost" type="button" data-i="cp"></button>
+    </div>
+  </section>
+  <section class="glass" id="radar">
+    <h2 style="margin-top:0"><span data-i="radarTitle"></span></h2>
+    <p class="muted" data-i="radarSub"></p>
+    <div class="row">
+      <input id="dom" type="text" inputmode="url" autocomplete="off" aria-label="Domain">
+      <button id="tr" class="btn" type="button" data-i="trace"></button>
+      <button id="demo" class="ghost" type="button" data-i="demoTrace"></button>
+    </div>
+    <p id="rErr" class="err" role="alert" hidden></p>
+    <div id="rOut" class="rgrid" hidden>
+      <canvas id="globe" width="320" height="320" aria-label="3D globe"></canvas>
+      <div id="facts" class="facts" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="glass" id="hot">
+    <h2 style="margin-top:0"><span data-i="hotTitle"></span><span class="tag">DEMO DATA</span></h2>
+    <p class="muted" data-i="hotSub"></p>
+    <div id="tiles" class="tiles"></div>
+    <div class="row">
+      <select id="st" aria-label="State"></select>
+      <select id="ty" aria-label="Scam type"></select>
+      <button id="rep" class="btn" type="button" data-i="iGot"></button>
+      <button id="repClr" class="ghost" type="button" data-i="resetRep"></button>
+    </div>
+    <p id="repMsg" class="muted" role="status"></p>
+    <h2 data-i="topStates"></h2><ol id="top" style="padding-left:22px;display:grid;gap:4px"></ol>
+    <p class="muted" data-i="hotNote"></p>
+  </section>
+  <section class="glass" id="police">
+    <h2 style="margin-top:0">Report this scam (official channels)</h2>
+    <p class="muted">ScamShield cannot contact the police for you and cannot promise a reply. Use the official channels below, and use the draft to save time. The state selected in the map above is included in your draft.</p>
+    <div class="urgent"><b>Lost money? Act now:</b>
+      <ul style="margin-top:6px"><li>Call <b>1930</b> immediately. Quick reports give the best chance of stopping the transfer.</li><li>Tell your bank and ask them to block the transaction or card.</li><li>Keep screenshots, receipts and the sender's number. Do not delete anything.</li></ul></div>
+    <div class="row">
+      <a class="btn" href="tel:1930">Call 1930</a>
+      <a class="ghost" href="tel:112">Emergency 112</a>
+      <a class="ghost" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">cybercrime.gov.in</a>
+      <a class="ghost" href="https://sancharsaathi.gov.in" target="_blank" rel="noopener noreferrer">Sanchar Saathi (Chakshu)</a>
+    </div>
+    <div class="row"><button id="mk" class="ghost" type="button">Prepare my complaint draft</button></div>
+    <div id="cmpBox" hidden>
+      <textarea id="cmp" class="cmp" aria-label="Complaint draft"></textarea>
+      <div class="row"><button id="cmpCp" class="btn" type="button">Copy draft</button><span id="cmpMsg" class="muted" role="status"></span></div>
+      <p class="muted">Edit the blanks, then paste it into the form at cybercrime.gov.in or show it at your nearest police station.</p>
+    </div>
+  </section>
+  <section class="glass"><div class="stats">
+    <div><b id="nScam">0</b><span data-i="stScam"></span></div>
+    <div><b id="nSus">0</b><span data-i="stSus"></span></div>
+    <div><b id="nSafe">0</b><span data-i="stSafe"></span></div>
+  </div></section>
+  <footer>cybercrime.gov.in &nbsp;|&nbsp; 1930</footer>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const LANGS = [["en","English"],["hi","हिन्दी"],["te","తెలుగు"],["kn","ಕನ್ನಡ"],["ta","தமிழ்"],["ml","മലയാളം"],["bn","বাংলা"],["mr","मराठी"],["gu","ગુજરાતી"]];
+const RTL = ["ur","sd","ks"];
+const L = LANGS.map(x => x[0]);
+const T = {};
+// ===== EACH LANGUAGE IS ONE BLOCK. Copy a block, change the code, translate the values. =====
+T.en={listen:"Read aloud","splash": "Safety check ready", "title": "Check any message before you trust it", "ph": "Paste the message or link here", "check": "Check message", "clear": "Clear", "ex": "Try an example:", "eJob": "Fake job", "eKyc": "Bank KYC", "eSafe": "Real bank alert", "risk": "risk / 100", "why": "Why we think so", "next": "What to do now", "family": "Family Share", "wa": "Share on WhatsApp", "cp": "Copy text", "dl": "Download card", "copied": "Copied", "stScam": "Scams caught", "stSus": "Suspicious", "stSafe": "Safe", "vScam": "Scam", "empty": "Paste a message first.", "urg": "Creates false urgency to rush you.", "fee": "Asks you to pay money first. Real employers and banks never do.", "otp": "Asks for your OTP, PIN or password.", "kyc": "Fake KYC or account-block threat.", "prize": "Promises a prize or selection you never applied for.", "job": "Easy high-paying work: a typical fake job pattern.", "redir": "Moves the chat to Telegram or WhatsApp, away from official channels.", "courier": "Fake courier problem used to push a link.", "promise": "Instant loan or guaranteed profit promise.", "short": "Shortened link hides the real website.", "tld": "Link uses a domain type often seen in scams.", "brand": "Link imitates a bank or brand but is not its official site.", "ip": "Link uses a raw IP address, not a real website name.", "none": "No common scam patterns found.", "noClick": "Do not click any link or reply.", "noShare": "Never share OTP or PIN, and never send money.", "block": "Block the sender and delete the message.", "report": "Report at cybercrime.gov.in or call 1930.", "verify": "Verify with the official app or number, and ask family first."};
+T.hi={listen:"सुनें","splash": "सुरक्षा जाँच तैयार", "title": "किसी भी संदेश पर भरोसा करने से पहले जाँचें", "ph": "संदेश या लिंक यहाँ पेस्ट करें", "check": "संदेश जाँचें", "clear": "साफ करें", "ex": "उदाहरण आज़माएं:", "eJob": "फर्जी नौकरी", "eKyc": "बैंक KYC", "eSafe": "असली बैंक संदेश", "risk": "जोखिम / 100", "why": "हम ऐसा क्यों मानते हैं", "next": "अब क्या करें", "family": "परिवार को भेजें", "wa": "व्हाट्सऐप पर भेजें", "cp": "टेक्स्ट कॉपी करें", "dl": "कार्ड डाउनलोड करें", "copied": "कॉपी हो गया", "stScam": "पकड़े गए स्कैम", "stSus": "संदिग्ध", "stSafe": "सुरक्षित", "vScam": "स्कैम", "empty": "पहले संदेश पेस्ट करें।", "urg": "जल्दबाज़ी का झूठा दबाव बनाता है।", "fee": "पहले पैसे मांगता है। असली कंपनी या बैंक ऐसा नहीं करते।", "otp": "OTP, PIN या पासवर्ड मांगता है।", "kyc": "नकली KYC या खाता बंद होने की धमकी।", "prize": "ऐसे इनाम या चयन का वादा जिसके लिए आपने आवेदन नहीं किया।", "job": "आसान काम पर ज़्यादा कमाई: फर्जी नौकरी का पैटर्न।", "redir": "बातचीत को टेलीग्राम/व्हाट्सऐप पर ले जाता है।", "courier": "नकली कूरियर समस्या बताकर लिंक खुलवाता है।", "promise": "तुरंत लोन या पक्के मुनाफे का वादा।", "short": "छोटा लिंक असली वेबसाइट छुपाता है।", "tld": "लिंक का डोमेन स्कैम में अक्सर दिखता है।", "brand": "लिंक किसी बैंक/ब्रांड की नकल है, आधिकारिक साइट नहीं।", "ip": "लिंक में वेबसाइट नाम की जगह IP पता है।", "none": "आम स्कैम के पैटर्न नहीं मिले।", "noClick": "किसी लिंक पर क्लिक न करें, जवाब न दें।", "noShare": "OTP, PIN कभी न बताएं, पैसे न भेजें।", "block": "भेजने वाले को ब्लॉक करें, संदेश हटाएं।", "report": "cybercrime.gov.in पर शिकायत करें या 1930 पर कॉल करें।", "verify": "आधिकारिक ऐप या नंबर से जाँचें, पहले घर में पूछें।"};
+T.te={listen:"చదివి వినిపించు","splash": "భద్రతా తనిఖీ సిద్ధం", "title": "ఏ సందేశాన్నైనా నమ్మే ముందు తనిఖీ చేయండి", "ph": "సందేశం లేదా లింక్‌ను ఇక్కడ పేస్ట్ చేయండి", "check": "సందేశాన్ని తనిఖీ చేయి", "clear": "తొలగించు", "ex": "ఉదాహరణ ప్రయత్నించండి:", "eJob": "నకిలీ ఉద్యోగం", "eKyc": "బ్యాంక్ KYC", "eSafe": "నిజమైన బ్యాంక్ సందేశం", "risk": "ప్రమాదం / 100", "why": "ఇలా ఎందుకు అనుకుంటున్నాం", "next": "ఇప్పుడు ఏమి చేయాలి", "family": "కుటుంబానికి పంపండి", "wa": "వాట్సాప్‌లో షేర్ చేయండి", "cp": "టెక్స్ట్ కాపీ చేయి", "dl": "కార్డ్ డౌన్‌లోడ్", "copied": "కాపీ అయింది", "stScam": "గుర్తించిన స్కామ్‌లు", "stSus": "అనుమానాస్పదం", "stSafe": "సురక్షితం", "vScam": "స్కామ్", "empty": "ముందు సందేశాన్ని పేస్ట్ చేయండి.", "urg": "తొందరపెట్టడానికి తప్పుడు అత్యవసరం సృష్టిస్తోంది.", "fee": "ముందుగా డబ్బు అడుగుతోంది. నిజమైన కంపెనీలు, బ్యాంకులు ఇలా చేయవు.", "otp": "మీ OTP, PIN లేదా పాస్‌వర్డ్ అడుగుతోంది.", "kyc": "నకిలీ KYC లేదా ఖాతా బ్లాక్ బెదిరింపు.", "prize": "మీరు దరఖాస్తు చేయని బహుమతి లేదా ఎంపికను వాగ్దానం చేస్తోంది.", "job": "సులభమైన పనికి ఎక్కువ సంపాదన: నకిలీ ఉద్యోగ పద్ధతి.", "redir": "సంభాషణను టెలిగ్రామ్/వాట్సాప్‌కు మారుస్తోంది.", "courier": "లింక్ తెరిపించడానికి నకిలీ కొరియర్ సమస్య.", "promise": "తక్షణ రుణం లేదా ఖచ్చితమైన లాభం వాగ్దానం.", "short": "చిన్న లింక్ అసలు వెబ్‌సైట్‌ను దాచిపెడుతుంది.", "tld": "లింక్ డొమైన్ స్కామ్‌లలో తరచుగా కనిపిస్తుంది.", "brand": "లింక్ బ్యాంక్/బ్రాండ్‌ను అనుకరిస్తోంది, అధికారిక సైట్ కాదు.", "ip": "లింక్‌లో వెబ్‌సైట్ పేరు బదులు IP చిరునామా ఉంది.", "none": "సాధారణ స్కామ్ లక్షణాలు కనిపించలేదు.", "noClick": "ఏ లింక్‌ను క్లిక్ చేయకండి, జవాబివ్వకండి.", "noShare": "OTP, PIN ఎవరికీ చెప్పకండి, డబ్బు పంపకండి.", "block": "పంపినవారిని బ్లాక్ చేసి సందేశాన్ని తొలగించండి.", "report": "cybercrime.gov.in లో ఫిర్యాదు చేయండి లేదా 1930 కి కాల్ చేయండి.", "verify": "అధికారిక యాప్ లేదా నంబర్‌తో ధృవీకరించండి, ముందు కుటుంబాన్ని అడగండి."};
+T.kn={listen:"ಓದಿ ಹೇಳು","splash": "ಸುರಕ್ಷತಾ ಪರಿಶೀಲನೆ ಸಿದ್ಧ", "title": "ಯಾವುದೇ ಸಂದೇಶವನ್ನು ನಂಬುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ", "ph": "ಸಂದೇಶ ಅಥವಾ ಲಿಂಕ್ ಅನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ", "check": "ಸಂದೇಶ ಪರಿಶೀಲಿಸಿ", "clear": "ತೆರವುಗೊಳಿಸಿ", "ex": "ಉದಾಹರಣೆ ಪ್ರಯತ್ನಿಸಿ:", "eJob": "ನಕಲಿ ಉದ್ಯೋಗ", "eKyc": "ಬ್ಯಾಂಕ್ KYC", "eSafe": "ನಿಜವಾದ ಬ್ಯಾಂಕ್ ಸಂದೇಶ", "risk": "ಅಪಾಯ / 100", "why": "ಇದಕ್ಕೆ ಕಾರಣಗಳು", "next": "ಈಗ ಏನು ಮಾಡಬೇಕು", "family": "ಕುಟುಂಬಕ್ಕೆ ಕಳುಹಿಸಿ", "wa": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿ", "cp": "ಪಠ್ಯ ನಕಲಿಸಿ", "dl": "ಕಾರ್ಡ್ ಡೌನ್‌ಲೋಡ್", "copied": "ನಕಲಿಸಲಾಗಿದೆ", "stScam": "ಪತ್ತೆಯಾದ ಸ್ಕ್ಯಾಮ್", "stSus": "ಅನುಮಾನಾಸ್ಪದ", "stSafe": "ಸುರಕ್ಷಿತ", "vScam": "ಸ್ಕ್ಯಾಮ್", "empty": "ಮೊದಲು ಸಂದೇಶವನ್ನು ಅಂಟಿಸಿ.", "urg": "ನಿಮ್ಮನ್ನು ಆತುರಪಡಿಸಲು ಸುಳ್ಳು ತುರ್ತು ಸೃಷ್ಟಿಸುತ್ತದೆ.", "fee": "ಮೊದಲು ಹಣ ಕೇಳುತ್ತದೆ. ನಿಜವಾದ ಕಂಪನಿ, ಬ್ಯಾಂಕ್ ಹೀಗೆ ಮಾಡುವುದಿಲ್ಲ.", "otp": "ನಿಮ್ಮ OTP, PIN ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುತ್ತದೆ.", "kyc": "ನಕಲಿ KYC ಅಥವಾ ಖಾತೆ ನಿರ್ಬಂಧ ಬೆದರಿಕೆ.", "prize": "ನೀವು ಅರ್ಜಿ ಹಾಕದ ಬಹುಮಾನ ಅಥವಾ ಆಯ್ಕೆಯ ಭರವಸೆ ನೀಡುತ್ತದೆ.", "job": "ಸುಲಭ ಕೆಲಸಕ್ಕೆ ಹೆಚ್ಚು ಆದಾಯ: ನಕಲಿ ಉದ್ಯೋಗದ ಮಾದರಿ.", "redir": "ಸಂಭಾಷಣೆಯನ್ನು ಟೆಲಿಗ್ರಾಮ್/ವಾಟ್ಸಾಪ್‌ಗೆ ಸರಿಸುತ್ತದೆ.", "courier": "ಲಿಂಕ್ ತೆರೆಸಲು ನಕಲಿ ಕೊರಿಯರ್ ಸಮಸ್ಯೆ.", "promise": "ತ್ವರಿತ ಸಾಲ ಅಥವಾ ಖಚಿತ ಲಾಭದ ಭರವಸೆ.", "short": "ಚಿಕ್ಕ ಲಿಂಕ್ ನಿಜವಾದ ವೆಬ್‌ಸೈಟ್ ಅನ್ನು ಮರೆಮಾಡುತ್ತದೆ.", "tld": "ಲಿಂಕ್ ಡೊಮೇನ್ ಸ್ಕ್ಯಾಮ್‌ಗಳಲ್ಲಿ ಹೆಚ್ಚಾಗಿ ಕಾಣುತ್ತದೆ.", "brand": "ಲಿಂಕ್ ಬ್ಯಾಂಕ್/ಬ್ರಾಂಡ್ ಅನ್ನು ಅನುಕರಿಸುತ್ತದೆ, ಅಧಿಕೃತ ಸೈಟ್ ಅಲ್ಲ.", "ip": "ಲಿಂಕ್‌ನಲ್ಲಿ ವೆಬ್‌ಸೈಟ್ ಹೆಸರಿನ ಬದಲು IP ವಿಳಾಸವಿದೆ.", "none": "ಸಾಮಾನ್ಯ ಸ್ಕ್ಯಾಮ್ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿಲ್ಲ.", "noClick": "ಯಾವುದೇ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಬೇಡಿ, ಉತ್ತರಿಸಬೇಡಿ.", "noShare": "OTP, PIN ಯಾರಿಗೂ ಹೇಳಬೇಡಿ, ಹಣ ಕಳುಹಿಸಬೇಡಿ.", "block": "ಕಳುಹಿಸಿದವರನ್ನು ಬ್ಲಾಕ್ ಮಾಡಿ, ಸಂದೇಶ ಅಳಿಸಿ.", "report": "cybercrime.gov.in ನಲ್ಲಿ ದೂರು ನೀಡಿ ಅಥವಾ 1930 ಗೆ ಕರೆ ಮಾಡಿ.", "verify": "ಅಧಿಕೃತ ಆ್ಯಪ್ ಅಥವಾ ಸಂಖ್ಯೆಯಿಂದ ಪರಿಶೀಲಿಸಿ, ಮೊದಲು ಕುಟುಂಬವನ್ನು ಕೇಳಿ."};
+T.ta={listen:"படித்துக் காட்டு","splash": "பாதுகாப்புச் சோதனை தயார்", "title": "எந்தச் செய்தியையும் நம்பும் முன் சரிபாருங்கள்", "ph": "செய்தி அல்லது இணைப்பை இங்கே ஒட்டுங்கள்", "check": "செய்தியைச் சரிபார்", "clear": "அழி", "ex": "எடுத்துக்காட்டு முயலுங்கள்:", "eJob": "போலி வேலை", "eKyc": "வங்கி KYC", "eSafe": "உண்மையான வங்கி செய்தி", "risk": "ஆபத்து / 100", "why": "ஏன் இப்படிச் சொல்கிறோம்", "next": "இப்போது என்ன செய்ய வேண்டும்", "family": "குடும்பத்துடன் பகிருங்கள்", "wa": "வாட்ஸ்அப்பில் பகிர்", "cp": "உரையை நகலெடு", "dl": "அட்டையைப் பதிவிறக்கு", "copied": "நகலெடுக்கப்பட்டது", "stScam": "கண்டறிந்த மோசடிகள்", "stSus": "சந்தேகத்திற்குரியது", "stSafe": "பாதுகாப்பானது", "vScam": "மோசடி", "empty": "முதலில் செய்தியை ஒட்டுங்கள்.", "urg": "அவசரப்படுத்த பொய்யான நெருக்கடியை உருவாக்குகிறது.", "fee": "முதலில் பணம் கேட்கிறது. உண்மையான நிறுவனங்களும் வங்கிகளும் இப்படிச் செய்யாது.", "otp": "உங்கள் OTP, PIN அல்லது கடவுச்சொல்லைக் கேட்கிறது.", "kyc": "போலி KYC அல்லது கணக்கு முடக்கும் மிரட்டல்.", "prize": "நீங்கள் விண்ணப்பிக்காத பரிசு அல்லது தேர்வை வாக்குறுதி அளிக்கிறது.", "job": "எளிய வேலைக்கு அதிக வருமானம்: போலி வேலை முறை.", "redir": "உரையாடலை டெலிகிராம்/வாட்ஸ்அப்புக்கு மாற்றுகிறது.", "courier": "இணைப்பைத் திறக்க வைக்கும் போலி கூரியர் பிரச்சினை.", "promise": "உடனடி கடன் அல்லது உறுதியான லாபம் என்ற வாக்குறுதி.", "short": "சுருக்கிய இணைப்பு உண்மையான தளத்தை மறைக்கிறது.", "tld": "இணைப்பின் டொமைன் மோசடிகளில் அடிக்கடி காணப்படுகிறது.", "brand": "இணைப்பு வங்கி/பிராண்டைப் போலிசெய்கிறது, அதிகாரப்பூர்வ தளம் அல்ல.", "ip": "இணைப்பில் தளப் பெயருக்குப் பதிலாக IP முகவரி உள்ளது.", "none": "பொதுவான மோசடி அறிகுறிகள் இல்லை.", "noClick": "எந்த இணைப்பையும் கிளிக் செய்யாதீர்கள், பதிலளிக்காதீர்கள்.", "noShare": "OTP, PIN யாரிடமும் சொல்லாதீர்கள், பணம் அனுப்பாதீர்கள்.", "block": "அனுப்பியவரைத் தடுத்து, செய்தியை நீக்குங்கள்.", "report": "cybercrime.gov.in இல் புகாரளியுங்கள் அல்லது 1930 ஐ அழையுங்கள்.", "verify": "அதிகாரப்பூர்வ செயலி/எண்ணில் சரிபார்த்து, முதலில் குடும்பத்தினரிடம் கேளுங்கள்."};
+T.ml={listen:"വായിച്ചു കേൾപ്പിക്കുക","splash": "സുരക്ഷാ പരിശോധന തയ്യാർ", "title": "ഏതു സന്ദേശവും വിശ്വസിക്കുന്നതിനു മുമ്പ് പരിശോധിക്കുക", "ph": "സന്ദേശമോ ലിങ്കോ ഇവിടെ ഒട്ടിക്കുക", "check": "സന്ദേശം പരിശോധിക്കുക", "clear": "മായ്ക്കുക", "ex": "ഉദാഹരണം പരീക്ഷിക്കുക:", "eJob": "വ്യാജ ജോലി", "eKyc": "ബാങ്ക് KYC", "eSafe": "യഥാർത്ഥ ബാങ്ക് സന്ദേശം", "risk": "അപകടസാധ്യത / 100", "why": "കാരണങ്ങൾ", "next": "ഇപ്പോൾ എന്തു ചെയ്യണം", "family": "കുടുംബത്തിന് അയയ്ക്കുക", "wa": "വാട്സാപ്പിൽ പങ്കിടുക", "cp": "ടെക്സ്റ്റ് പകർത്തുക", "dl": "കാർഡ് ഡൗൺലോഡ്", "copied": "പകർത്തി", "stScam": "കണ്ടെത്തിയ തട്ടിപ്പുകൾ", "stSus": "സംശയാസ്പദം", "stSafe": "സുരക്ഷിതം", "vScam": "തട്ടിപ്പ്", "empty": "ആദ്യം സന്ദേശം ഒട്ടിക്കുക.", "urg": "തിടുക്കപ്പെടുത്താൻ വ്യാജ അടിയന്തരാവസ്ഥ ഉണ്ടാക്കുന്നു.", "fee": "ആദ്യം പണം ആവശ്യപ്പെടുന്നു. യഥാർത്ഥ കമ്പനികളും ബാങ്കുകളും ഇങ്ങനെ ചെയ്യില്ല.", "otp": "നിങ്ങളുടെ OTP, PIN അല്ലെങ്കിൽ പാസ്‌വേഡ് ചോദിക്കുന്നു.", "kyc": "വ്യാജ KYC അല്ലെങ്കിൽ അക്കൗണ്ട് ബ്ലോക്ക് ഭീഷണി.", "prize": "നിങ്ങൾ അപേക്ഷിക്കാത്ത സമ്മാനമോ തിരഞ്ഞെടുപ്പോ വാഗ്ദാനം ചെയ്യുന്നു.", "job": "എളുപ്പ ജോലിക്ക് ഉയർന്ന വരുമാനം: വ്യാജ ജോലിയുടെ രീതി.", "redir": "സംഭാഷണം ടെലിഗ്രാം/വാട്സാപ്പിലേക്ക് മാറ്റുന്നു.", "courier": "ലിങ്ക് തുറപ്പിക്കാൻ വ്യാജ കൊറിയർ പ്രശ്നം.", "promise": "തൽക്ഷണ വായ്പയോ ഉറപ്പായ ലാഭമോ എന്ന വാഗ്ദാനം.", "short": "ചുരുക്കിയ ലിങ്ക് യഥാർത്ഥ വെബ്‌സൈറ്റ് മറയ്ക്കുന്നു.", "tld": "ലിങ്കിന്റെ ഡൊമെയ്ൻ തട്ടിപ്പുകളിൽ സാധാരണ കാണുന്നതാണ്.", "brand": "ലിങ്ക് ബാങ്ക്/ബ്രാൻഡിനെ അനുകരിക്കുന്നു, ഔദ്യോഗിക സൈറ്റല്ല.", "ip": "ലിങ്കിൽ വെബ്‌സൈറ്റ് പേരിനു പകരം IP വിലാസമാണ്.", "none": "സാധാരണ തട്ടിപ്പ് ലക്ഷണങ്ങൾ കണ്ടില്ല.", "noClick": "ഒരു ലിങ്കിലും ക്ലിക്ക് ചെയ്യരുത്, മറുപടി നൽകരുത്.", "noShare": "OTP, PIN ആരോടും പറയരുത്, പണം അയയ്ക്കരുത്.", "block": "അയച്ചയാളെ ബ്ലോക്ക് ചെയ്ത് സന്ദേശം ഇല്ലാതാക്കുക.", "report": "cybercrime.gov.in ൽ പരാതിപ്പെടുക അല്ലെങ്കിൽ 1930 ലേക്ക് വിളിക്കുക.", "verify": "ഔദ്യോഗിക ആപ്പ്/നമ്പറിൽ പരിശോധിക്കുക, ആദ്യം വീട്ടുകാരോട് ചോദിക്കുക."};
+T.bn={listen:"পড়ে শোনান",splash:"নিরাপত্তা যাচাই প্রস্তুত",title:"যেকোনো বার্তা বিশ্বাস করার আগে যাচাই করুন",ph:"বার্তা বা লিংক এখানে পেস্ট করুন",check:"বার্তা যাচাই করুন",clear:"মুছুন",ex:"উদাহরণ চেষ্টা করুন:",eJob:"ভুয়া চাকরি",eKyc:"ব্যাংক KYC",eSafe:"আসল ব্যাংক বার্তা",risk:"ঝুঁকি / 100",why:"কেন এমন মনে হচ্ছে",next:"এখন কী করবেন",family:"পরিবারকে পাঠান",wa:"হোয়াটসঅ্যাপে পাঠান",cp:"টেক্সট কপি করুন",dl:"কার্ড ডাউনলোড",copied:"কপি হয়েছে",stScam:"ধরা পড়া স্ক্যাম",stSus:"সন্দেহজনক",stSafe:"নিরাপদ",vScam:"স্ক্যাম",empty:"আগে একটি বার্তা পেস্ট করুন।",
+urg:"তাড়াহুড়ো করানোর জন্য মিথ্যা জরুরি অবস্থা তৈরি করছে।",fee:"আগে টাকা চাইছে। আসল কোম্পানি বা ব্যাংক এমন করে না।",otp:"আপনার OTP, PIN বা পাসওয়ার্ড চাইছে।",kyc:"ভুয়া KYC বা অ্যাকাউন্ট বন্ধের হুমকি।",prize:"আপনি আবেদন করেননি এমন পুরস্কার বা নির্বাচনের প্রতিশ্রুতি।",job:"সহজ কাজে বেশি আয়: ভুয়া চাকরির ধরন।",redir:"কথোপকথন টেলিগ্রাম/হোয়াটসঅ্যাপে সরিয়ে নিচ্ছে।",courier:"লিংক খোলানোর জন্য ভুয়া কুরিয়ার সমস্যা।",promise:"তাৎক্ষণিক ঋণ বা নিশ্চিত লাভের প্রতিশ্রুতি।",short:"ছোট করা লিংক আসল ওয়েবসাইট লুকায়।",tld:"লিংকের ডোমেন স্ক্যামে প্রায়ই দেখা যায়।",brand:"লিংকটি ব্যাংক/ব্র্যান্ডের নকল, অফিসিয়াল সাইট নয়।",ip:"লিংকে ওয়েবসাইটের নামের বদলে IP ঠিকানা আছে।",none:"সাধারণ স্ক্যামের লক্ষণ পাওয়া যায়নি।",
+noClick:"কোনো লিংকে ক্লিক বা উত্তর দেবেন না।",noShare:"OTP, PIN কাউকে বলবেন না, টাকা পাঠাবেন না।",block:"প্রেরককে ব্লক করুন, বার্তা মুছে দিন।",report:"cybercrime.gov.in-এ অভিযোগ করুন বা 1930 নম্বরে ফোন করুন।",verify:"অফিসিয়াল অ্যাপ বা নম্বরে যাচাই করুন, আগে বাড়ির লোককে জিজ্ঞাসা করুন।"};
+T.mr={listen:"वाचून दाखवा",splash:"सुरक्षा तपासणी तयार",title:"कोणत्याही संदेशावर विश्वास ठेवण्यापूर्वी तपासा",ph:"संदेश किंवा लिंक येथे पेस्ट करा",check:"संदेश तपासा",clear:"पुसा",ex:"उदाहरण वापरून पहा:",eJob:"बनावट नोकरी",eKyc:"बँक KYC",eSafe:"खरा बँक संदेश",risk:"धोका / 100",why:"आम्हाला असे का वाटते",next:"आता काय करावे",family:"कुटुंबाला पाठवा",wa:"व्हॉट्सॲपवर पाठवा",cp:"मजकूर कॉपी करा",dl:"कार्ड डाउनलोड करा",copied:"कॉपी झाले",stScam:"पकडलेले स्कॅम",stSus:"संशयास्पद",stSafe:"सुरक्षित",vScam:"स्कॅम",empty:"आधी संदेश पेस्ट करा.",
+urg:"घाई करायला लावण्यासाठी खोटी तातडी निर्माण करतो.",fee:"आधी पैसे मागतो. खरी कंपनी किंवा बँक असे करत नाही.",otp:"तुमचा OTP, PIN किंवा पासवर्ड मागतो.",kyc:"बनावट KYC किंवा खाते बंद करण्याची धमकी.",prize:"तुम्ही अर्ज न केलेल्या बक्षिसाचे किंवा निवडीचे आश्वासन.",job:"सोप्या कामात जास्त कमाई: बनावट नोकरीचा प्रकार.",redir:"संभाषण टेलिग्राम/व्हॉट्सॲपवर नेतो.",courier:"लिंक उघडायला लावण्यासाठी बनावट कुरिअर समस्या.",promise:"तात्काळ कर्ज किंवा खात्रीशीर नफ्याचे आश्वासन.",short:"छोटी केलेली लिंक खरी वेबसाइट लपवते.",tld:"लिंकचे डोमेन स्कॅममध्ये वारंवार दिसते.",brand:"लिंक बँक/ब्रँडची नक्कल आहे, अधिकृत साइट नाही.",ip:"लिंकमध्ये वेबसाइटच्या नावाऐवजी IP पत्ता आहे.",none:"सामान्य स्कॅमची लक्षणे आढळली नाहीत.",
+noClick:"कोणत्याही लिंकवर क्लिक करू नका, उत्तर देऊ नका.",noShare:"OTP, PIN कधीही सांगू नका, पैसे पाठवू नका.",block:"पाठवणाऱ्याला ब्लॉक करा, संदेश हटवा.",report:"cybercrime.gov.in वर तक्रार करा किंवा 1930 वर कॉल करा.",verify:"अधिकृत ॲप किंवा नंबरवर तपासा, आधी घरी विचारा."};
+T.gu={listen:"વાંચી સંભળાવો",splash:"સુરક્ષા તપાસ તૈયાર",title:"કોઈપણ સંદેશ પર ભરોસો કરતા પહેલાં તપાસો",ph:"સંદેશ અથવા લિંક અહીં પેસ્ટ કરો",check:"સંદેશ તપાસો",clear:"સાફ કરો",ex:"ઉદાહરણ અજમાવો:",eJob:"નકલી નોકરી",eKyc:"બેંક KYC",eSafe:"સાચો બેંક સંદેશ",risk:"જોખમ / 100",why:"અમને એવું કેમ લાગે છે",next:"હવે શું કરવું",family:"પરિવારને મોકલો",wa:"વોટ્સએપ પર મોકલો",cp:"ટેક્સ્ટ કોપી કરો",dl:"કાર્ડ ડાઉનલોડ કરો",copied:"કોપી થયું",stScam:"પકડાયેલા સ્કેમ",stSus:"શંકાસ્પદ",stSafe:"સુરક્ષિત",vScam:"સ્કેમ",empty:"પહેલા સંદેશ પેસ્ટ કરો.",
+urg:"ઉતાવળ કરાવવા માટે ખોટી તાકીદ ઊભી કરે છે.",fee:"પહેલા પૈસા માંગે છે. સાચી કંપની કે બેંક આવું કરતી નથી.",otp:"તમારો OTP, PIN અથવા પાસવર્ડ માંગે છે.",kyc:"નકલી KYC અથવા ખાતું બંધ કરવાની ધમકી.",prize:"તમે અરજી કરી ન હોય તેવા ઇનામ કે પસંદગીનું વચન.",job:"સરળ કામમાં વધુ કમાણી: નકલી નોકરીની રીત.",redir:"વાતચીત ટેલિગ્રામ/વોટ્સએપ પર લઈ જાય છે.",courier:"લિંક ખોલાવવા માટે નકલી કુરિયર સમસ્યા.",promise:"તાત્કાલિક લોન કે ખાતરીબંધ નફાનું વચન.",short:"ટૂંકી કરેલી લિંક સાચી વેબસાઇટ છુપાવે છે.",tld:"લિંકનું ડોમેન સ્કેમમાં વારંવાર જોવા મળે છે.",brand:"લિંક બેંક/બ્રાન્ડની નકલ છે, સત્તાવાર સાઇટ નથી.",ip:"લિંકમાં વેબસાઇટના નામને બદલે IP સરનામું છે.",none:"સામાન્ય સ્કેમના લક્ષણો મળ્યા નથી.",
+noClick:"કોઈ લિંક પર ક્લિક ન કરો, જવાબ ન આપો.",noShare:"OTP, PIN કોઈને ન કહો, પૈસા ન મોકલો.",block:"મોકલનારને બ્લોક કરો, સંદેશ ડિલીટ કરો.",report:"cybercrime.gov.in પર ફરિયાદ કરો અથવા 1930 પર કૉલ કરો.",verify:"સત્તાવાર એપ કે નંબરથી ચકાસો, પહેલા ઘરના લોકોને પૂછો."};
+Object.assign(T.en, {
+  radarTitle:"Link Origin Radar", radarSub:"Shows where a link's website is hosted and how new the domain is. It never opens the link. Only the domain name (not your message) is sent to public lookup services.",
+  domPh:"Domain, e.g. hdfc-kyc-update.xyz", trace:"Trace link origin", demoTrace:"Demo trace",
+  hotTitle:"India Scam Hotspot Map", hotSub:"Tap a state or use the menus, then report a scam you received. Darker red means more reports.",
+  iGot:"I got this scam", resetRep:"Delete my reports", topStates:"Most reports (demo + this device)",
+  hotNote:"Demo numbers are sample data, not real statistics. Your reports stay on this device and contain only state, scam type and date, never the message. For official figures and to report fraud, visit cybercrime.gov.in or call 1930."
+});
+// ===== ADD NEW LANGUAGES ABOVE THIS LINE (also add them to LANGS) =====
+const STEPS = {scam:["noClick","noShare","block","report"], sus:["noClick","verify","report"], safe:["noShare"]};
+const SAMPLES = {
+  job:"Congratulations! You are selected for a work from home part-time job. Earn Rs 5000 daily. Pay registration fee Rs 499 (refundable) today to confirm: http://bit.ly/earn-now Contact us on Telegram.",
+  kyc:"Dear customer, your HDFC account will be blocked today. Update KYC immediately: http://hdfc-kyc-update.xyz/login and share OTP to continue.",
+  safe:"Rs 1,250.00 debited from A/c XX4821 on 15-12-26 at Amazon. If not done by you, call the number on your card. Do not share OTP with anyone."
+};
+const RULES = [
+  [/\b(urgent(ly)?|immediately|last chance|expires? (today|soon)|within \d+ ?(hours?|hrs|mins?|minutes)|today only)\b/i, 15, "urg"],
+  [/(registration|processing|joining|security|refundable|advance)\s+(fee|deposit|amount|payment)|pay\s+(rs\.?|₹|inr)\s?\d+/i, 30, "fee"],
+  [/(?<!not )(?<!never )(?<!n't )\b(share|send|tell|enter|forward)\b.{0,15}\b(otp|pin|cvv|password)\b/i, 25, "otp"],
+  [/\bkyc\b|account (will be |has been )?(blocked|suspended|frozen|closed)|update your (pan|aadhaar|aadhar)/i, 25, "kyc"],
+  [/\b(you (have )?won|lottery|lucky draw|congratulations|selected for)\b/i, 15, "prize"],
+  [/work from home|part[- ]time job|earn (rs\.?|₹)?\s?\d[\d,]*\s*(per day|daily|\/day)|data entry job|like and earn/i, 20, "job"],
+  [/\b(telegram|t\.me|wa\.me|whatsapp me|dm me)\b/i, 10, "redir"],
+  [/(parcel|package|courier|delivery).{0,50}(held|failed|pending|customs|address)/i, 15, "courier"],
+  [/instant loan|loan approved|no cibil|pre-?approved loan|guaranteed returns?|double your money/i, 20, "promise"]
+];
+const URLRX = /(?:https?:\/\/|www\.)[^\s<>"']+|\b[a-z0-9][a-z0-9.-]*\.(?:com|in|co|xyz|top|click|link|online|site|info|live|vip|cc|tk|ml|ly|gl|gy|at)(?:\/[^\s<>"']*)?/gi;
+const SHORT = ["bit.ly","tinyurl.com","t.co","cutt.ly","is.gd","rb.gy","shorturl.at","goo.gl","ow.ly"];
+const BAD = [".xyz",".top",".click",".link",".vip",".tk",".ml",".cc",".online",".site",".live",".info"];
+const BR = {sbi:["sbi.co.in","onlinesbi.sbi"],hdfc:["hdfcbank.com"],icici:["icicibank.com"],axis:["axisbank.com"],paytm:["paytm.com"],phonepe:["phonepe.com"],amazon:["amazon.in","amazon.com"],flipkart:["flipkart.com"],google:["google.com"],npci:["npci.org.in"],uidai:["uidai.gov.in"],irctc:["irctc.co.in"],airtel:["airtel.in"],jio:["jio.com"]};
+
+LANGS.forEach(x => { const o = document.createElement("option"); o.textContent = x[1]; $("#lang").appendChild(o); });
+let li = 0, last = null;
+const cnt = {scam: 0, sus: 0, safe: 0};
+try { const s = JSON.parse(localStorage.getItem("ss") || "{}"); if (L.includes(s.l)) li = L.indexOf(s.l); Object.assign(cnt, s.c || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem("ss", JSON.stringify({l: L[li], c: cnt})); } catch (e) {} };
+const t = k => (T[L[li]] && T[L[li]][k]) || T.en[k] || k;
+
+function analyze(x) {
+  let sc = 0; const rs = [], hosts = [];
+  for (const [r, p, k] of RULES) if (r.test(x)) { sc += p; rs.push({k}); }
+  const urls = [...new Set(x.match(URLRX) || [])].slice(0, 5);
+  for (let u of urls) {
+    u = u.replace(/[.,);!?'"]+$/, "");
+    let h;
+    try { h = new URL(/^https?:\/\//i.test(u) ? u : "http://" + u).hostname.toLowerCase(); } catch (e) { continue; }
+    if (!hosts.includes(h)) hosts.push(h);
+    if (SHORT.includes(h)) { sc += 15; rs.push({k: "short", h}); }
+    if (BAD.some(d => h.endsWith(d))) { sc += 15; rs.push({k: "tld", h}); }
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) { sc += 20; rs.push({k: "ip", h}); }
+    for (const [b, ds] of Object.entries(BR)) {
+      if (h.includes(b) && !ds.some(d => h === d || h.endsWith("." + d))) { sc += 30; rs.push({k: "brand", h}); break; }
+    }
+    if ((h.match(/-/g) || []).length >= 2) sc += 10;
+  }
+  if (sc < 30 && /(do not|don't|never) share/i.test(x)) sc = Math.max(0, sc - 10);
+  sc = Math.min(100, sc);
+  return {score: sc, v: sc >= 65 ? "scam" : sc >= 35 ? "sus" : "safe", rs, hosts};
+}
+
+function applyLang() {
+  document.documentElement.lang = L[li];
+  document.documentElement.dir = RTL.includes(L[li]) ? "rtl" : "ltr";
+  $("#lang").selectedIndex = li;
+  document.querySelectorAll("[data-i]").forEach(e => { e.textContent = t(e.dataset.i); });
+  $("#text").placeholder = t("ph");
+  $("#dom").placeholder = t("domPh");
+  $("#nScam").textContent = cnt.scam; $("#nSus").textContent = cnt.sus; $("#nSafe").textContent = cnt.safe;
+  if (last) render(false);
+}
+function fill(ul, items) {
+  ul.replaceChildren();
+  items.forEach(s => { const li2 = document.createElement("li"); li2.textContent = s; ul.appendChild(li2); });
+}
+const vLabel = v => t(v === "scam" ? "vScam" : v === "sus" ? "stSus" : "stSafe");
+function reasonTexts(r) {
+  const seen = new Set(), out = [];
+  r.rs.forEach(x => { const key = x.k + (x.h || ""); if (!seen.has(key)) { seen.add(key); out.push(t(x.k) + (x.h ? " (" + x.h + ")" : "")); } });
+  return out.length ? out : [t("none")];
+}
+function render(animate) {
+  const r = last, box = $("#result");
+  box.dataset.v = r.v; document.body.dataset.v = r.v; box.hidden = false;
+  $("#badge").textContent = vLabel(r.v);
+  fill($("#reasons"), reasonTexts(r));
+  fill($("#steps"), STEPS[r.v].map(t));
+  const fg = $("#fg"), target = 402.12 * (1 - r.score / 100);
+  if (animate) {
+    fg.style.transition = "none"; fg.style.strokeDashoffset = 402.12; void fg.getBoundingClientRect(); fg.style.transition = "";
+    let n = 0; const step = Math.max(1, Math.round(r.score / 40));
+    const id = setInterval(() => { n = Math.min(r.score, n + step); $("#score").textContent = n; if (n >= r.score) clearInterval(id); }, 25);
+    requestAnimationFrame(() => { fg.style.strokeDashoffset = target; });
+    box.scrollIntoView({behavior: "smooth", block: "start"});
+  } else { $("#score").textContent = r.score; fg.style.strokeDashoffset = target; }
+}
+
+$("#lang").onchange = e => { li = e.target.selectedIndex; save(); applyLang(); };
+document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { $("#text").value = SAMPLES[b.dataset.s]; });
+$("#clear").onclick = () => { $("#text").value = ""; $("#result").hidden = true; $("#err").hidden = true; last = null; delete document.body.dataset.v; };
+$("#go").onclick = () => {
+  const x = $("#text").value.trim(), err = $("#err");
+  err.hidden = true;
+  if (!x) { err.textContent = t("empty"); err.hidden = false; return; }
+  try {
+    last = analyze(x.slice(0, 5000));
+    cnt[last.v]++; save(); applyLang(); render(true);
+    if (last.hosts.length) $("#dom").value = last.hosts[0];
+    const tm = {kyc:"kyc",job:"job",fee:"job",courier:"courier",prize:"prize",promise:"loan"}, hit = last.rs.map(z => tm[z.k]).find(Boolean);
+    if (hit) $("#ty").value = hit;
+  } catch (e) { err.textContent = String(e); err.hidden = false; }
+};
+
+function shareText() {
+  const r = last;
+  return ["🛡️ ScamShield: " + vLabel(r.v) + " (" + r.score + "/100)", ...reasonTexts(r).slice(0, 3).map(s => "• " + s), "", ...STEPS[r.v].slice(0, 2).map(k => "✔ " + t(k)), "", "cybercrime.gov.in | 1930"].join("\n");
+}
+$("#wa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(shareText()), "_blank", "noopener");
+$("#cp").onclick = async () => {
+  try { await navigator.clipboard.writeText(shareText()); $("#cp").textContent = t("copied"); setTimeout(() => { $("#cp").textContent = t("cp"); }, 1500); } catch (e) {}
+};
+function wrap(ctx, text, x, y, w, lh) {
+  let line = "";
+  for (const wd of text.split(" ")) {
+    const s = line ? line + " " + wd : wd;
+    if (ctx.measureText(s).width > w && line) { ctx.fillText(line, x, y); line = wd; y += lh; } else line = s;
+  }
+  ctx.fillText(line, x, y);
+  return y + lh;
+}
+$("#dl").onclick = () => {
+  const r = last, col = {scam: "#ff4d6d", sus: "#fbbf24", safe: "#34d399"}[r.v];
+  const c = document.createElement("canvas"); c.width = 900; c.height = 700;
+  const x = c.getContext("2d"), F = '"Segoe UI","Nirmala UI",sans-serif';
+  const bg = x.createLinearGradient(0, 0, 900, 700);
+  bg.addColorStop(0, "#1b1040"); bg.addColorStop(.5, "#07142a"); bg.addColorStop(1, "#052a2a");
+  x.fillStyle = bg; x.fillRect(0, 0, 900, 700);
+  x.fillStyle = "#fff"; x.font = "700 30px " + F; x.fillText("🛡️ ScamShield", 50, 65);
+  x.fillStyle = col; x.font = "700 60px " + F; x.fillText(vLabel(r.v) + "  " + r.score + "/100", 50, 170);
+  x.fillStyle = "#eef0ff"; x.font = "400 26px " + F;
+  let y = 240;
+  reasonTexts(r).slice(0, 3).forEach(s => { y = wrap(x, "• " + s, 50, y, 800, 36) + 8; });
+  x.fillStyle = "#a9afd0"; x.font = "400 24px " + F; y = Math.max(y + 10, 520);
+  STEPS[r.v].slice(0, 2).forEach(k => { y = wrap(x, "✔ " + t(k), 50, y, 800, 34); });
+  x.fillStyle = "#fff"; x.font = "600 24px " + F; x.fillText("cybercrime.gov.in  |  1930", 50, 670);
+  const a = document.createElement("a"); a.download = "scamshield-alert.png"; a.href = c.toDataURL("image/png"); a.click();
+};
+// 3D shield (stacked layers rotating in CSS 3D)
+(function () {
+  const w = document.createElement("div"); w.className = "s3";
+  const P = "M16 2l12 5v8c0 8-5.5 13-12 15C9.5 28 4 23 4 15V7l12-5z";
+  for (let i = -6; i <= 6; i++) {
+    const l = document.createElement("div"); l.className = "ly";
+    l.style.transform = "translateZ(" + i * 2 + "px)";
+    l.style.filter = "brightness(" + (0.55 + (i + 6) * 0.035) + ")";
+    l.innerHTML = '<svg viewBox="0 0 32 32"><path d="' + P + '" fill="currentColor"/>' + (i === 6 ? '<path d="' + P + '" fill="none" stroke="#fff" stroke-opacity=".6"/><path class="ck" d="M10.5 16l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path class="xx" d="M11.5 11.5l9 9M20.5 11.5l-9 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' : "") + "</svg>";
+    w.appendChild(l);
+  }
+  $("#scene").appendChild(w);
+})();
+// 3D tilt on cards (mouse only)
+if (!matchMedia("(prefers-reduced-motion:reduce)").matches) {
+  document.querySelectorAll(".glass").forEach(c => {
+    c.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      c.style.transform = "perspective(1000px) rotateX(" + (-y * 4) + "deg) rotateY(" + (x * 4) + "deg)";
+    });
+    c.addEventListener("pointerleave", () => { c.style.transform = ""; });
+  });
+}
+// Read aloud in the chosen language
+const VL = {en:"en-IN",hi:"hi-IN",te:"te-IN",kn:"kn-IN",ta:"ta-IN",ml:"ml-IN",bn:"bn-IN",mr:"mr-IN",gu:"gu-IN"};
+if (!("speechSynthesis" in window)) $("#speak").hidden = true;
+$("#speak").onclick = () => {
+  const s = window.speechSynthesis;
+  if (s.speaking) { s.cancel(); return; }
+  const u = new SpeechSynthesisUtterance([vLabel(last.v), ...reasonTexts(last).slice(0, 3), ...STEPS[last.v].map(t)].join(". "));
+  u.lang = VL[L[li]] || "en-IN"; u.rate = .9; s.speak(u);
+};
+// ===== Link Origin Radar =====
+const LAND = [
+ [[-168,66],[-140,70],[-95,72],[-80,73],[-62,60],[-55,50],[-67,44],[-76,35],[-81,25],[-97,26],[-97,18],[-87,21],[-83,9],[-78,8],[-92,15],[-105,20],[-117,32],[-124,40],[-125,49],[-135,58],[-152,60],[-165,60]],
+ [[-78,8],[-60,10],[-50,0],[-35,-6],[-40,-22],[-48,-28],[-58,-38],[-66,-46],[-70,-55],[-75,-47],[-72,-30],[-70,-18],[-81,-5],[-80,0]],
+ [[-10,36],[-9,43],[-2,48],[-5,50],[5,53],[8,57],[12,56],[20,60],[30,70],[40,68],[40,55],[30,45],[28,41],[22,37],[12,38],[5,43],[-1,37]],
+ [[-17,21],[-10,35],[10,37],[32,31],[35,28],[43,12],[51,12],[40,-2],[40,-15],[35,-25],[20,-35],[12,-17],[9,-1],[9,4],[-8,4],[-17,14]],
+ [[28,41],[40,55],[40,68],[60,72],[100,77],[140,72],[170,68],[160,55],[142,46],[130,40],[122,31],[122,22],[108,18],[104,9],[100,13],[98,8],[104,1],[98,16],[92,22],[88,22],[80,15],[77,8],[72,20],[67,25],[57,25],[50,30],[56,17],[43,12],[35,28],[35,36],[30,36]],
+ [[114,-22],[122,-18],[131,-12],[142,-11],[146,-19],[153,-26],[150,-37],[140,-38],[131,-31],[115,-34]],
+ [[-55,60],[-45,60],[-20,70],[-20,82],[-60,82],[-70,76]]
+];
+function inPoly(lon, lat, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+const DOTS = [], RAD = Math.PI / 180;
+for (let la = -80; la <= 80; la += 4) {
+  const step = 4 / Math.max(0.2, Math.cos(la * RAD));
+  for (let lo = -180; lo < 180; lo += step) if (LAND.some(pl => inPoly(lo, la, pl))) DOTS.push([la * RAD, lo * RAD]);
+}
+const cv = $("#globe"), cx = cv.getContext("2d");
+const g0 = {lon: 1.2, lat: 0.35};
+let pin = null;
+function proj(la, lo) {
+  const dl = lo - g0.lon, c = Math.cos(la);
+  return {x: c * Math.sin(dl), y: Math.cos(g0.lat) * Math.sin(la) - Math.sin(g0.lat) * c * Math.cos(dl), z: Math.sin(g0.lat) * Math.sin(la) + Math.cos(g0.lat) * c * Math.cos(dl)};
+}
+function frame(ts) {
+  const R = 135, C = 160;
+  cx.clearRect(0, 0, 320, 320);
+  const gr = cx.createRadialGradient(C - 40, C - 40, 20, C, C, R);
+  gr.addColorStop(0, "#1c2a5a"); gr.addColorStop(1, "#070b1f");
+  cx.fillStyle = gr; cx.beginPath(); cx.arc(C, C, R, 0, 7); cx.fill();
+  cx.strokeStyle = "rgba(120,160,255,.35)"; cx.lineWidth = 1; cx.stroke();
+  if (pin) {
+    let d = pin.lon - g0.lon; d = Math.atan2(Math.sin(d), Math.cos(d));
+    g0.lon += d * 0.05; g0.lat += (pin.lat * 0.6 - g0.lat) * 0.05;
+  } else g0.lon += 0.004;
+  for (const [la, lo] of DOTS) {
+    const q = proj(la, lo);
+    if (q.z <= 0) continue;
+    cx.fillStyle = "rgba(110,200,255," + (0.25 + 0.6 * q.z) + ")";
+    cx.fillRect(C + R * q.x - 1, C - R * q.y - 1, 2, 2);
+  }
+  if (pin) {
+    const q = proj(pin.lat, pin.lon);
+    if (q.z > 0) {
+      const x = C + R * q.x, y = C - R * q.y, pu = (ts / 700) % 1;
+      cx.strokeStyle = pin.col; cx.lineWidth = 2; cx.globalAlpha = 1 - pu;
+      cx.beginPath(); cx.arc(x, y, 6 + pu * 22, 0, 7); cx.stroke(); cx.globalAlpha = 1;
+      cx.fillStyle = pin.col; cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.fill();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+async function jget(url, ms) {
+  const ctl = new AbortController(), id = setTimeout(() => ctl.abort(), ms || 9000);
+  try { const r = await fetch(url, {signal: ctl.signal}); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  finally { clearTimeout(id); }
+}
+function regDomain(h) {
+  const p = h.split(".");
+  if (p.length <= 2) return h;
+  const sl = ["co","com","org","net","gov","ac","edu","nic","ne","or"];
+  return (p[p.length - 1].length === 2 && sl.includes(p[p.length - 2])) ? p.slice(-3).join(".") : p.slice(-2).join(".");
+}
+function showFacts(rows, col, loc) {
+  const box = $("#facts"); box.replaceChildren();
+  rows.forEach(([k, v, cls]) => {
+    const d = document.createElement("div"); d.className = "f";
+    const b = document.createElement("b"); b.textContent = k;
+    const s = document.createElement("span"); s.textContent = v; if (cls) s.className = cls;
+    d.append(b, s); box.appendChild(d);
+  });
+  pin = loc ? {lat: loc.lat * RAD, lon: loc.lon * RAD, col} : null;
+  $("#rOut").hidden = false;
+}
+function ageRow(age, demo) {
+  if (age == null) return ["Domain registered", "Could not be checked for this domain. That does not mean it is safe.", "mid"];
+  const txt = age + " day" + (age === 1 ? "" : "s") + " ago";
+  if (age < 30) return ["Domain registered", txt + ": very new. Brand-new domains are a common scam sign.", "warn"];
+  if (age < 180) return ["Domain registered", txt + ": fairly new. Be careful.", "mid"];
+  return ["Domain registered", txt + ". An old domain does not prove a site is safe.", ""];
+}
+async function traceHost(raw) {
+  const err = $("#rErr"); err.hidden = true;
+  const host = raw.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[\/?#:]/)[0];
+  const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+  if (!isIp && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(host)) { err.textContent = "Enter a valid domain such as example.com"; err.hidden = false; return; }
+  const btn = $("#tr"); btn.disabled = true; btn.textContent = "...";
+  try {
+    let ip = isIp ? host : null;
+    if (!ip) {
+      const d = await jget("https://dns.google/resolve?name=" + encodeURIComponent(host) + "&type=A");
+      const a = (d.Answer || []).find(x => x.type === 1);
+      ip = a && a.data;
+    }
+    if (!ip) { showFacts([["Domain", host], ["Result", "This domain does not resolve to any IP address. It may be taken down, misspelled or fake.", "warn"], ageRow(null)], "#fbbf24", null); return; }
+    let g = null;
+    try { g = await jget("https://ipwho.is/" + ip); if (!g.success) g = null; } catch (e) {}
+    if (!g) { try { const x = await jget("https://ipapi.co/" + ip + "/json/"); if (!x.error) g = {latitude: x.latitude, longitude: x.longitude, city: x.city, region: x.region, country: x.country_name, connection: {org: x.org}}; } catch (e) {} }
+    let age = null;
+    if (!isIp) { try { const r = await jget("https://rdap.org/domain/" + regDomain(host), 12000); const ev = (r.events || []).find(e => e.eventAction === "registration"); if (ev) age = Math.max(0, Math.floor((Date.now() - new Date(ev.eventDate)) / 864e5)); } catch (e) {} }
+    const org = g && g.connection && (g.connection.org || g.connection.isp) || "Unknown";
+    const place = g ? [g.city, g.region, g.country].filter(Boolean).join(", ") : "Could not be looked up";
+    const rows = [["Domain", host], ["Website IP address", ip], ["Website is hosted in", place], ["Network", org], ageRow(age)];
+    if (/cloudflare|akamai|fastly|amazon|google|microsoft/i.test(org)) rows.push(["Note", "This network is a large provider or CDN, so the real server may be somewhere else.", "mid"]);
+    rows.push(["Important", "This is where the website is hosted. It is NOT where the scammer is.", "mid"]);
+    const bad = age != null && age < 30;
+    showFacts(rows, bad ? "#ff4d6d" : "#fbbf24", g && g.latitude != null ? {lat: g.latitude, lon: g.longitude} : null);
+  } catch (e) {
+    err.textContent = "Lookup failed. Check your internet connection and try again. (" + (e.name === "AbortError" ? "timeout" : e.message) + ")"; err.hidden = false;
+  } finally { btn.disabled = false; btn.textContent = t("trace"); }
+}
+$("#tr").onclick = () => { const v = $("#dom").value; if (!v.trim()) { $("#rErr").textContent = "Enter a domain first."; $("#rErr").hidden = false; return; } traceHost(v); };
+$("#dom").addEventListener("keydown", e => { if (e.key === "Enter") $("#tr").click(); });
+$("#demo").onclick = () => {
+  $("#rErr").hidden = true;
+  showFacts([["DEMO DATA", "Sample result for presentation, not a real lookup.", "mid"], ["Domain", "hdfc-kyc-update.xyz"], ["Website IP address", "203.0.113.10"], ["Website is hosted in", "Frankfurt, Hesse, Germany"], ["Network", "Demo Hosting GmbH"], ageRow(3), ["Important", "This is where the website is hosted. It is NOT where the scammer is.", "mid"]], "#ff4d6d", {lat: 50.11, lon: 8.68});
+};
+
+// ===== India Scam Hotspot Map (tile map) =====
+const STATES = "JK|Jammu & Kashmir|3|0,LA|Ladakh|4|0,CH|Chandigarh|1|1,PB|Punjab|2|1,HP|Himachal Pradesh|3|1,UK|Uttarakhand|4|1,RJ|Rajasthan|2|2,HR|Haryana|3|2,DL|Delhi|4|2,UP|Uttar Pradesh|5|2,BR|Bihar|6|2,SK|Sikkim|7|2,AR|Arunachal Pradesh|9|2,GJ|Gujarat|2|3,MP|Madhya Pradesh|4|3,CT|Chhattisgarh|5|3,JH|Jharkhand|6|3,WB|West Bengal|7|3,AS|Assam|8|3,NL|Nagaland|9|3,DN|Dadra & Nagar Haveli and Daman & Diu|2|4,MH|Maharashtra|3|4,TS|Telangana|4|4,OD|Odisha|5|4,ML|Meghalaya|8|4,MN|Manipur|9|4,GA|Goa|3|5,KA|Karnataka|4|5,AP|Andhra Pradesh|5|5,TR|Tripura|8|5,MZ|Mizoram|9|5,LD|Lakshadweep|2|6,KL|Kerala|4|6,TN|Tamil Nadu|5|6,PY|Puducherry|6|6,AN|Andaman & Nicobar|8|7".split(",").map((s, i) => { const a = s.split("|"); return {c: a[0], n: a[1], x: +a[2], y: +a[3], demo: (i * 37 + 11) % 13}; });
+const TYPES = [["job","Fake job"],["kyc","Fake KYC / bank"],["courier","Courier / parcel"],["prize","Prize / lottery"],["loan","Loan / investment"],["other","Other"]];
+let mine = [];
+try { mine = JSON.parse(localStorage.getItem("ssr") || "[]"); if (!Array.isArray(mine)) mine = []; } catch (e) { mine = []; }
+STATES.forEach(s => { const o = document.createElement("option"); o.value = s.c; o.textContent = s.n; $("#st").appendChild(o); });
+TYPES.forEach(([v, n]) => { const o = document.createElement("option"); o.value = v; o.textContent = n; $("#ty").appendChild(o); });
+const tiles = {};
+STATES.forEach(s => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "tile"; b.textContent = s.c;
+  b.style.gridColumn = s.x + 1; b.style.gridRow = s.y + 1;
+  b.onclick = () => { $("#st").value = s.c; drawHot(); };
+  $("#tiles").appendChild(b); tiles[s.c] = b;
+});
+function drawHot() {
+  const cnt2 = {}; STATES.forEach(s => { cnt2[s.c] = s.demo; }); mine.forEach(m => { if (cnt2[m.s] != null) cnt2[m.s]++; });
+  const max = Math.max(1, ...Object.values(cnt2));
+  STATES.forEach(s => {
+    const b = tiles[s.c], n = cnt2[s.c];
+    b.style.background = "rgba(255,77,109," + (0.08 + 0.75 * n / max).toFixed(2) + ")";
+    b.title = s.n + ": " + n + " report" + (n === 1 ? "" : "s") + " (demo + this device)";
+    b.classList.toggle("on", $("#st").value === s.c);
+  });
+  const top = [...STATES].sort((a, b) => cnt2[b.c] - cnt2[a.c]).slice(0, 5);
+  const ol = $("#top"); ol.replaceChildren();
+  top.forEach(s => { const li2 = document.createElement("li"); li2.textContent = s.n + ": " + cnt2[s.c]; ol.appendChild(li2); });
+}
+$("#st").onchange = drawHot;
+$("#rep").onclick = () => {
+  mine.push({s: $("#st").value, t: $("#ty").value, d: new Date().toISOString().slice(0, 10)});
+  try { localStorage.setItem("ssr", JSON.stringify(mine)); } catch (e) {}
+  const s = STATES.find(x => x.c === $("#st").value);
+  $("#repMsg").textContent = "Thank you. Report saved on this device for " + s.n + ". No message text was stored.";
+  drawHot();
+};
+$("#repClr").onclick = () => { mine = []; try { localStorage.removeItem("ssr"); } catch (e) {} $("#repMsg").textContent = "Your saved reports were deleted."; drawHot(); };
+drawHot();
+// ===== Report helper =====
+$("#mk").onclick = () => {
+  const st = $("#st").selectedOptions[0].textContent, ty = $("#ty").selectedOptions[0].textContent, msg = $("#text").value.trim();
+  const lines = ["CYBER FRAUD COMPLAINT (DRAFT)", "Date: " + new Date().toLocaleString("en-IN"), "State: " + st, "Type of fraud: " + ty, "", "Message received:", msg || "(paste the message here)", ""];
+  if (last) {
+    lines.push("Links found: " + (last.hosts.join(", ") || "none"),
+      "ScamShield check: " + ({scam: "Scam", sus: "Suspicious", safe: "Looks safe"})[last.v] + " (" + last.score + "/100). This is an automatic pattern check, not proof.",
+      "Warning signs:", ...last.rs.map(r => "- " + T.en[r.k] + (r.h ? " (" + r.h + ")" : "")), "");
+  }
+  lines.push("Sender number / ID: ________", "Amount lost (if any): ________", "Payment details (UPI ID / account / transaction ID / date and time): ________", "", "Attach: screenshots of the message, payment receipts, call logs.");
+  $("#cmp").value = lines.join("\n"); $("#cmpBox").hidden = false;
+};
+$("#cmpCp").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#cmp").value); $("#cmpMsg").textContent = "Copied."; } catch (e) { $("#cmp").select(); $("#cmpMsg").textContent = "Press Ctrl+C to copy."; }
+};
+applyLang();
+</script>
+</body>
+</html>
