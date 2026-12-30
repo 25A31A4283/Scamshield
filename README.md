@@ -7,6 +7,9 @@ pip install -r requirements.txt
 cp .env.example .env    # add your GEMINI_API_KEY
 uvicorn main:app --reload
 open http://127.0.0.1:5500/scamshield-multilang.html
+Live demo url: https://unusual-gleeful-reactor.ngrok-free.dev 
+and click visit site there you can see our live demo link if its shows any type of error you can refresh page and you can see it
+
 
 ## Deploy (Render)
 Build: `pip install -r requirements.txt`
